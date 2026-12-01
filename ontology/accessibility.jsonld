@@ -1,0 +1,229 @@
+{
+  "@context": {
+    "am": "https://access-map.example/ontology#",
+    "owl": "http://www.w3.org/2002/07/owl#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "label": "rdfs:label",
+    "comment": "rdfs:comment",
+    "featureTypes": { "@id": "am:hasFeatureType", "@container": "@set" },
+    "parameters": { "@id": "am:hasParameter", "@container": "@set" },
+    "rule": "am:complianceRule",
+    "key": "am:storageKey",
+    "unit": "am:unit",
+    "datatype": "am:datatype",
+    "plausible": { "@id": "am:plausibleRange", "@container": "@list" },
+    "op": "am:operator",
+    "value": "am:threshold",
+    "severity": "am:severity",
+    "weight": { "@id": "am:weight", "@type": "xsd:integer" },
+    "source": "am:normativeSource"
+  },
+  "@id": "am:AccessibilityOntology",
+  "@type": "owl:Ontology",
+  "label": "Pedestrian accessibility ontology for medical facilities",
+  "comment": "Feature types, measurable parameters and compliance rules used to validate crowd reports and compute accessibility ratings. Thresholds follow the 2010 ADA Standards for Accessible Design; metric values are the ADA metric equivalents.",
+  "version": "1.0.0",
+  "scoring": {
+    "comment": "Feature score = 100 * (sum of weights of passed rules) / (sum of weights of evaluated rules). Missing values are not evaluated. Any failed critical rule caps the feature score at criticalCap. Facility rating = rounded mean of its feature scores.",
+    "criticalCap": 49,
+    "bands": [
+      { "id": "accessible", "label": "Accessible", "minScore": 85 },
+      { "id": "partial", "label": "Partially accessible", "minScore": 50 },
+      { "id": "inaccessible", "label": "Not accessible", "minScore": 0 }
+    ]
+  },
+  "featureTypes": [
+    {
+      "@id": "am:Ramp",
+      "@type": "owl:Class",
+      "key": "ramp",
+      "label": "Ramp",
+      "parameters": [
+        {
+          "@id": "am:rampRunningSlope",
+          "key": "running_slope_pct",
+          "label": "Running slope",
+          "unit": "%",
+          "datatype": "number",
+          "plausible": [0, 50],
+          "rule": { "op": "max", "value": 8.33, "severity": "critical", "weight": 3, "source": "ADA 2010 §405.2 (1:12)" }
+        },
+        {
+          "@id": "am:rampCrossSlope",
+          "key": "cross_slope_pct",
+          "label": "Cross slope",
+          "unit": "%",
+          "datatype": "number",
+          "plausible": [0, 30],
+          "rule": { "op": "max", "value": 2.08, "severity": "minor", "weight": 1, "source": "ADA 2010 §405.3 (1:48)" }
+        },
+        {
+          "@id": "am:rampClearWidth",
+          "key": "clear_width_mm",
+          "label": "Clear width",
+          "unit": "mm",
+          "datatype": "number",
+          "plausible": [300, 6000],
+          "rule": { "op": "min", "value": 915, "severity": "critical", "weight": 3, "source": "ADA 2010 §405.5 (36 in)" }
+        },
+        {
+          "@id": "am:rampRise",
+          "key": "rise_mm",
+          "label": "Rise of one run",
+          "unit": "mm",
+          "datatype": "number",
+          "plausible": [0, 3000],
+          "rule": { "op": "max", "value": 760, "severity": "major", "weight": 2, "source": "ADA 2010 §405.6 (30 in)" }
+        },
+        {
+          "@id": "am:rampHandrails",
+          "key": "has_handrails",
+          "label": "Handrails on both sides",
+          "datatype": "boolean",
+          "rule": { "op": "is_true", "severity": "major", "weight": 2, "source": "ADA 2010 §405.8" }
+        }
+      ]
+    },
+    {
+      "@id": "am:Entrance",
+      "@type": "owl:Class",
+      "key": "entrance",
+      "label": "Entrance door",
+      "parameters": [
+        {
+          "@id": "am:doorClearWidth",
+          "key": "door_clear_width_mm",
+          "label": "Door clear width",
+          "unit": "mm",
+          "datatype": "number",
+          "plausible": [400, 4000],
+          "rule": { "op": "min", "value": 815, "severity": "critical", "weight": 3, "source": "ADA 2010 §404.2.3 (32 in)" }
+        },
+        {
+          "@id": "am:thresholdHeight",
+          "key": "threshold_height_mm",
+          "label": "Threshold height",
+          "unit": "mm",
+          "datatype": "number",
+          "plausible": [0, 400],
+          "rule": { "op": "max", "value": 13, "severity": "major", "weight": 2, "source": "ADA 2010 §404.2.5 (1/2 in)" }
+        },
+        {
+          "@id": "am:stepFreeEntrance",
+          "key": "step_free",
+          "label": "Step-free (no steps without ramp or lift)",
+          "datatype": "boolean",
+          "rule": { "op": "is_true", "severity": "critical", "weight": 3, "source": "ADA 2010 §402.2, §206.4" }
+        }
+      ]
+    },
+    {
+      "@id": "am:TactilePaving",
+      "@type": "owl:Class",
+      "key": "tactile_paving",
+      "label": "Tactile paving",
+      "parameters": [
+        {
+          "@id": "am:tactilePresent",
+          "key": "present",
+          "label": "Detectable warning surface present",
+          "datatype": "boolean",
+          "rule": { "op": "is_true", "severity": "critical", "weight": 3, "source": "ADA 2010 §705.1" }
+        },
+        {
+          "@id": "am:tactileContrast",
+          "key": "contrasting_color",
+          "label": "Contrasts visually with surroundings",
+          "datatype": "boolean",
+          "rule": { "op": "is_true", "severity": "minor", "weight": 1, "source": "ADA 2010 §705.1" }
+        }
+      ]
+    },
+    {
+      "@id": "am:Sidewalk",
+      "@type": "owl:Class",
+      "key": "sidewalk",
+      "label": "Approach sidewalk",
+      "parameters": [
+        {
+          "@id": "am:sidewalkWidth",
+          "key": "clear_width_mm",
+          "label": "Clear width",
+          "unit": "mm",
+          "datatype": "number",
+          "plausible": [300, 10000],
+          "rule": { "op": "min", "value": 915, "severity": "critical", "weight": 3, "source": "ADA 2010 §403.5.1 (36 in)" }
+        },
+        {
+          "@id": "am:sidewalkRunningSlope",
+          "key": "running_slope_pct",
+          "label": "Running slope",
+          "unit": "%",
+          "datatype": "number",
+          "plausible": [0, 50],
+          "rule": { "op": "max", "value": 5, "severity": "major", "weight": 2, "source": "ADA 2010 §403.3 (1:20)" }
+        },
+        {
+          "@id": "am:sidewalkCrossSlope",
+          "key": "cross_slope_pct",
+          "label": "Cross slope",
+          "unit": "%",
+          "datatype": "number",
+          "plausible": [0, 30],
+          "rule": { "op": "max", "value": 2.08, "severity": "minor", "weight": 1, "source": "ADA 2010 §403.3 (1:48)" }
+        }
+      ]
+    },
+    {
+      "@id": "am:AccessibleToilet",
+      "@type": "owl:Class",
+      "key": "toilet",
+      "label": "Accessible toilet",
+      "parameters": [
+        {
+          "@id": "am:toiletTurningSpace",
+          "key": "turning_diameter_mm",
+          "label": "Turning space diameter",
+          "unit": "mm",
+          "datatype": "number",
+          "plausible": [500, 5000],
+          "rule": { "op": "min", "value": 1525, "severity": "critical", "weight": 3, "source": "ADA 2010 §304.3.1 (60 in)" }
+        },
+        {
+          "@id": "am:toiletGrabBars",
+          "key": "has_grab_bars",
+          "label": "Grab bars installed",
+          "datatype": "boolean",
+          "rule": { "op": "is_true", "severity": "major", "weight": 2, "source": "ADA 2010 §604.5" }
+        }
+      ]
+    },
+    {
+      "@id": "am:AccessibleParking",
+      "@type": "owl:Class",
+      "key": "parking",
+      "label": "Accessible parking space",
+      "parameters": [
+        {
+          "@id": "am:parkingWidth",
+          "key": "space_width_mm",
+          "label": "Space width",
+          "unit": "mm",
+          "datatype": "number",
+          "plausible": [1500, 6000],
+          "rule": { "op": "min", "value": 2440, "severity": "major", "weight": 2, "source": "ADA 2010 §502.2 (96 in)" }
+        },
+        {
+          "@id": "am:parkingAisle",
+          "key": "access_aisle_mm",
+          "label": "Access aisle width",
+          "unit": "mm",
+          "datatype": "number",
+          "plausible": [0, 4000],
+          "rule": { "op": "min", "value": 1525, "severity": "major", "weight": 2, "source": "ADA 2010 §502.3 (60 in)" }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "type": "FeatureCollection",
+  "comment": "Invented demo data near central Yerevan for running the app without a backend. Not real assessments of real places.",
+  "features": [
+    {
+      "type": "Feature", "id": "demo-1",
+      "geometry": { "type": "Point", "coordinates": [44.5126, 40.1811] },
+      "properties": {
+        "name": "Demo Central Hospital", "category": "hospital", "source": "dataset", "status": "published",
+        "reporter_count": 4,
+        "consensus": {
+          "entrance": { "door_clear_width_mm": 1100, "threshold_height_mm": 5, "step_free": true },
+          "ramp": { "running_slope_pct": 6.5, "cross_slope_pct": 1.5, "clear_width_mm": 1300, "rise_mm": 450, "has_handrails": true },
+          "tactile_paving": { "present": true, "contrasting_color": true },
+          "toilet": { "turning_diameter_mm": 1600, "has_grab_bars": true }
+        }
+      }
+    },
+    {
+      "type": "Feature", "id": "demo-2",
+      "geometry": { "type": "Point", "coordinates": [44.5035, 40.1856] },
+      "properties": {
+        "name": "Demo Polyclinic No. 3", "category": "clinic", "source": "dataset", "status": "published",
+        "reporter_count": 3,
+        "consensus": {
+          "entrance": { "door_clear_width_mm": 850, "threshold_height_mm": 25, "step_free": true },
+          "ramp": { "running_slope_pct": 9.5, "clear_width_mm": 1000, "has_handrails": true },
+          "sidewalk": { "clear_width_mm": 1500, "running_slope_pct": 3, "cross_slope_pct": 2 }
+        }
+      }
+    },
+    {
+      "type": "Feature", "id": "demo-3",
+      "geometry": { "type": "Point", "coordinates": [44.5201, 40.1763] },
+      "properties": {
+        "name": "Demo Pharmacy Arabkir", "category": "pharmacy", "source": "dataset", "status": "published",
+        "reporter_count": 3,
+        "consensus": {
+          "entrance": { "door_clear_width_mm": 750, "threshold_height_mm": 150, "step_free": false },
+          "tactile_paving": { "present": false }
+        }
+      }
+    },
+    {
+      "type": "Feature", "id": "demo-4",
+      "geometry": { "type": "Point", "coordinates": [44.4962, 40.1749] },
+      "properties": {
+        "name": "Demo Dental Studio", "category": "dental", "source": "crowd", "status": "published",
+        "reporter_count": 3,
+        "consensus": {
+          "entrance": { "door_clear_width_mm": 900, "threshold_height_mm": 10, "step_free": true },
+          "parking": { "space_width_mm": 2300, "access_aisle_mm": 1200 }
+        }
+      }
+    },
+    {
+      "type": "Feature", "id": "demo-5",
+      "geometry": { "type": "Point", "coordinates": [44.5089, 40.1905] },
+      "properties": {
+        "name": "Demo Diagnostic Laboratory", "category": "laboratory", "source": "dataset", "status": "published",
+        "reporter_count": 0,
+        "consensus": {}
+      }
+    }
+  ]
+}
