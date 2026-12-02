@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../ontology/rating_engine.dart';
 import 'models.dart';
+import 'photos.dart';
 import 'repository.dart';
 
 /// In-memory backend that mirrors the server rules (sanitize, score,
@@ -58,6 +59,9 @@ class DemoRepository implements AccessRepository {
 
   @override
   Future<SubmitResult> submit(ReportDraft d) async {
+    if (d.photos.length > maxPhotosPerReport) {
+      throw RepositoryException('At most $maxPhotosPerReport photos per report');
+    }
     final clean = _sanitize(d);
     final node = _findOrCreateNode(d);
 
@@ -75,8 +79,14 @@ class DemoRepository implements AccessRepository {
       score: engine.evaluate(d.featureType, clean).score,
       flagReason: flag,
       distanceMeters: dist,
+      photoCount: d.photos.length,
     );
   }
+
+  /// Demo places have no photos, and demo reports are never verified, so
+  /// their photos are never shown (same rule as the server).
+  @override
+  Future<List<String>> photoUrls(MapNode node) async => const [];
 
   Map<String, Object> _sanitize(ReportDraft d) {
     try {

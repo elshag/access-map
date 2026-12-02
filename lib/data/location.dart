@@ -10,6 +10,14 @@ class DeviceFix {
 /// One location reading at the moment of use. The app never tracks location
 /// in the background; the server keeps this reading only until verification.
 Future<DeviceFix?> currentFix() async {
+  try {
+    return await _fix();
+  } catch (_) {
+    return null; // no plugin (tests), no permission, no signal
+  }
+}
+
+Future<DeviceFix?> _fix() async {
   if (!await Geolocator.isLocationServiceEnabled()) return null;
   var permission = await Geolocator.checkPermission();
   if (permission == LocationPermission.denied) {

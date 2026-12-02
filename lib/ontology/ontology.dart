@@ -99,11 +99,15 @@ class Parameter {
     this.plausibleMin,
     this.plausibleMax,
     this.rule,
+    this.question,
   });
 
   final String iri;
   final String key;
   final String label;
+
+  /// Plain wording for volunteers ("How wide is the open doorway?").
+  final String? question;
   final ParamType type;
   final String? unit;
   final double? plausibleMin;
@@ -122,6 +126,7 @@ class Parameter {
       plausibleMin: (plausible?[0] as num?)?.toDouble(),
       plausibleMax: (plausible?[1] as num?)?.toDouble(),
       rule: rule == null ? null : Rule.fromJson(rule),
+      question: json['question'] as String?,
     );
   }
 }

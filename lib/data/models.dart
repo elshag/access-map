@@ -1,5 +1,7 @@
 import 'package:latlong2/latlong.dart';
 
+import 'photos.dart';
+
 const facilityCategories = <String, String>{
   'hospital': 'Hospital',
   'clinic': 'Clinic / polyclinic',
@@ -23,6 +25,8 @@ class MapNode {
     this.featureScores = const {},
     this.consensus = const {},
     this.reporterCount = 0,
+    this.photos = const [],
+    this.verifiedAt,
   });
 
   final String id;
@@ -40,6 +44,12 @@ class MapNode {
   final Map<String, int> featureScores;
   final Map<String, Map<String, Object>> consensus;
   final int reporterCount;
+
+  /// Storage paths of photos from verified reports (newest first).
+  final List<String> photos;
+
+  /// When the worker last verified the place (null for reference data).
+  final DateTime? verifiedAt;
 
   bool get isPending => status == 'pending';
 
@@ -66,6 +76,8 @@ class MapNode {
         (k, v) => MapEntry(k, (v as Map<String, dynamic>).cast<String, Object>()),
       ),
       reporterCount: p['reporter_count'] as int? ?? 0,
+      photos: (p['photos'] as List? ?? const []).cast<String>(),
+      verifiedAt: DateTime.tryParse(p['verified_at'] as String? ?? ''),
     );
   }
 
@@ -86,6 +98,8 @@ class MapNode {
           'feature_scores': featureScores,
           'consensus': consensus,
           'reporter_count': reporterCount,
+          'photos': photos,
+          'verified_at': verifiedAt?.toIso8601String(),
         },
       };
 }
@@ -101,6 +115,7 @@ class ReportDraft {
     this.newPlaceCategory = 'other',
     this.deviceLocation,
     this.accuracyMeters,
+    this.photos = const [],
   });
 
   final String featureType;
@@ -111,6 +126,9 @@ class ReportDraft {
   final String newPlaceCategory;
   final LatLng? deviceLocation;
   final double? accuracyMeters;
+
+  /// Optional evidence, at most [maxPhotosPerReport], metadata already removed.
+  final List<ReportPhoto> photos;
 }
 
 class SubmitResult {
@@ -120,6 +138,7 @@ class SubmitResult {
     this.score,
     this.flagReason,
     this.distanceMeters,
+    this.photoCount = 0,
   });
 
   final String nodeId;
@@ -129,6 +148,7 @@ class SubmitResult {
   final int? score;
   final String? flagReason;
   final double? distanceMeters;
+  final int photoCount;
 
   factory SubmitResult.fromJson(Map<String, dynamic> j) => SubmitResult(
         nodeId: j['node_id'] as String,
@@ -136,9 +156,13 @@ class SubmitResult {
         score: j['score'] as int?,
         flagReason: j['flag_reason'] as String?,
         distanceMeters: (j['distance_m'] as num?)?.toDouble(),
+        photoCount: j['photo_count'] as int? ?? 0,
       );
 
   String get explanation => switch (flagReason) {
+        null when photoCount > 0 =>
+          'Thanks! Your report counts toward verification. Your '
+              '${photoCount == 1 ? 'photo' : 'photos'} will be shown once the place is verified.',
         null => 'Thanks! Your report counts toward verification.',
         'too_far' =>
           'Saved, but you were ${distanceMeters?.round() ?? '?'} m away, so it '

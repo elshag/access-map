@@ -8,8 +8,6 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>Access Map</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Your location is read once when you send a report, to confirm you are at the place. It is not tracked.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -28,6 +26,12 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo of the ramp, door or other feature you are reporting.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Used to show places near you and to confirm you are at a place when you report it. Only while you use the app; never tracked in the background.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Attach a photo of the feature you are reporting. Location data is removed before upload.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

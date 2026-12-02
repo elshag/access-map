@@ -11,6 +11,9 @@ abstract class AccessRepository {
   Future<List<MapNode>> nodesIn(LatLngBounds bounds);
 
   Future<SubmitResult> submit(ReportDraft draft);
+
+  /// Short-lived URLs for the verified photos of [node] (empty when none).
+  Future<List<String>> photoUrls(MapNode node);
 }
 
 /// Error shown to the person as-is (validation, rate limit, sign-in).
