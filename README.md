@@ -69,9 +69,21 @@ the report has been processed. Accounts are anonymous Supabase users: no names,
 no emails.
 
 ### 4. Mobile app
-- Map with color + icon + text pins (color is never the only cue) and band filters.
-- Tap a place to see each feature's rule checks with measured values.
-- Long-press the map to add a new place, or use "Report where I am".
+Design: `docs/design/redesign-plan.md` (research, tokens, contrast ratios) and
+`docs/design/mockup.html`.
+
+- Tabs: Map, Nearby, Report (action), Me. A 2-step intro explains the symbols
+  and asks for the person's needs (wheelchair, walking aid, stroller, low
+  vision); places are scored on the features that matter for those needs.
+- Each status has its own shape, status badge, colour and words (circle,
+  rounded square, octagon, dashed ring), so colour is never the only cue.
+- Place card: score ring, a sentence for the needs, who verified it and when,
+  Directions (phone's maps app), Report, Share, measured facts, photos.
+- Reporting is one plain question per screen, with "Not sure", optional
+  measuring (stepper or typing), a plausibility check, a warning when the
+  person is too far away, photos and a review. Report at your location picks
+  the place already within 30 m.
+- Works with large text (tested at 200%) and dark mode.
 - Without backend keys the app runs on built-in demo data (`assets/demo/`),
   using the same ontology rules.
 
@@ -93,21 +105,84 @@ With Supabase:
 flutter run --dart-define=SUPABASE_URL=https://<project>.supabase.co --dart-define=SUPABASE_KEY=<publishable key>
 ```
 
+Or put both values in `supabase.env.json` (gitignored, never commit it):
+
+```json
+{ "SUPABASE_URL": "https://<project>.supabase.co", "SUPABASE_KEY": "<publishable key>" }
+```
+
+```bash
+flutter run --dart-define-from-file=supabase.env.json
+```
+
 To run the worker by hand during a demo: `select am_run_verification();`
+
+End-to-end check against the live project, through the same public API the app
+uses (anonymous users, publishable key). It adds reports to "Demo Central Hospital":
+
+```bash
+node tool/live_smoke.mjs submit   # 3 agreeing reports, 1 far away, 1 implausible
+# wait for the cron job (5 min) or run: select am_run_verification();
+node tool/live_smoke.mjs check    # the place is rated from the consensus
+node tool/live_smoke.mjs photos   # upload rules, privacy of unverified photos
+# run the worker again
+node tool/live_smoke.mjs photos-pending    # verified, but private until a moderator approves
+# approve the photo in the app's moderator screen
+node tool/live_smoke.mjs photos-approved   # now public
+node tool/live_smoke.mjs moderation        # ordinary users are refused
+```
+
+### Moderation
+
+People check what the automation cannot. The map's shield button (Live mode
+only) opens the moderator sign-in. The review queue has three tabs:
+
+- **Photos**: approve or hide the photos of each report.
+- **Flagged**: reports sent from too far away, with poor GPS or without
+  location. Accept one when the data is right, or reject it with a reason.
+  The place is re-checked by the worker on its next run.
+- **Disagreements**: places whose reports disagree, with the parameters in
+  question.
+
+Every decision is stored in `am_moderation_log`. Moderators are added only
+with database access; the app cannot grant the role. To add one:
+
+1. Supabase → Authentication → Users → Add user (email, password, auto-confirm).
+2. In the SQL editor:
+   `insert into am_moderator (user_id, note) select id, 'course demo' from auth.users where email = '<their email>';`
+
+### Photo evidence
+
+A report can carry up to 3 photos (optional). The app removes EXIF (GPS
+position), ICC and text metadata on the phone, downscales to 1600 px and
+uploads to the private `report-photos` bucket under a random name with no user
+id in it. Clients can upload but never delete or overwrite, so a published
+photo cannot be swapped later. Others see a photo only after the worker has
+verified its report on a published place AND a moderator has approved it; a
+resubmitted report with new photos goes back to review. Uploads are capped at 20 per person
+per hour, JPEG only, 5 MB each.
+
+Known limits: a client can choose
+how long its signed URLs last, and photos of rejected or replaced reports
+stay in storage (private) until a cleanup job is added.
 
 ## Tests
 
 ```bash
 flutter analyze
-flutter test                      # engine, sanitize, demo repo, SQL seed sync, widgets
+flutter test                      # engine, sanitize, demo repo, SQL seed sync, widgets, 200% text
 dart run tool/gen_rules_sql.dart  # after editing the ontology
 ```
 
 The SQL logic can be checked on plain local Postgres (no PostGIS needed):
 
 ```bash
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f test/sql/local_stubs.sql -f supabase/migrations/20261201000001_ontology_schema.sql -f supabase/migrations/20261201000002_ontology_seed.sql -f supabase/migrations/20261201000004_verification_worker.sql -f test/sql/consensus_test.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f test/sql/local_stubs.sql -f supabase/migrations/20261201000001_ontology_schema.sql -f supabase/migrations/20261201000002_ontology_seed.sql -f supabase/migrations/20261201000004_verification_worker.sql -f test/sql/consensus_test.sql -f test/sql/worker_test.sql
 ```
+
+`local_stubs.sql` copies every non-spatial column of `am_node` and `am_report`,
+so a plpgsql variable that clashes with a column name fails here as it would on
+Supabase.
 
 ```bash
 DATABASE_URL=postgres://... dart run tool/sql_scoring_check.dart
