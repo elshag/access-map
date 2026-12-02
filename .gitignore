@@ -1,3 +1,6 @@
+# Local Supabase config (flutter run --dart-define-from-file=supabase.env.json)
+supabase.env.json
+
 # Miscellaneous
 *.class
 *.log

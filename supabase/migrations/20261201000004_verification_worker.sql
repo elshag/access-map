@@ -81,73 +81,73 @@ security definer
 set search_path = public, extensions
 as $$
 declare
-  node am_node;
-  feat record;
-  c jsonb;
-  s int;
-  consensus jsonb := '{}'::jsonb;
-  scores jsonb := '{}'::jsonb;
-  issues jsonb := '{}'::jsonb;
-  reporters int;
-  consistent boolean := true;
-  rating int;
-  passes boolean;
-  published_now boolean := false;
+  -- v_ prefix: these must not collide with am_node column names in the UPDATE
+  v_node am_node;
+  v_feat record;
+  v_c jsonb;
+  v_s int;
+  v_consensus jsonb := '{}'::jsonb;
+  v_scores jsonb := '{}'::jsonb;
+  v_issues jsonb := '{}'::jsonb;
+  v_reporters int;
+  v_consistent boolean := true;
+  v_rating int;
+  v_passes boolean;
 begin
-  select * into node from am_node where id = p_node_id for update;
+  select * into v_node from am_node where id = p_node_id for update;
   if not found then
     return false;
   end if;
 
-  select count(distinct user_id) into reporters
-  from am_report where node_id = p_node_id and status = 'accepted';
+  select count(distinct r.user_id) into v_reporters
+  from am_report r where r.node_id = p_node_id and r.status = 'accepted';
 
-  for feat in
-    select feature_type, jsonb_agg(params) as sets
-    from am_report
-    where node_id = p_node_id and status = 'accepted'
-    group by feature_type
+  for v_feat in
+    select r.feature_type, jsonb_agg(r.params) as sets
+    from am_report r
+    where r.node_id = p_node_id and r.status = 'accepted'
+    group by r.feature_type
   loop
-    c := am_consensus(feat.feature_type, feat.sets);
-    consensus := consensus || jsonb_build_object(feat.feature_type, c -> 'params');
-    if not (c ->> 'consistent')::boolean then
-      consistent := false;
-      issues := issues || jsonb_build_object(feat.feature_type, c -> 'issues');
+    v_c := am_consensus(v_feat.feature_type, v_feat.sets);
+    v_consensus := v_consensus || jsonb_build_object(v_feat.feature_type, v_c -> 'params');
+    if not (v_c ->> 'consistent')::boolean then
+      v_consistent := false;
+      v_issues := v_issues || jsonb_build_object(v_feat.feature_type, v_c -> 'issues');
     end if;
-    s := am_score_feature(feat.feature_type, c -> 'params');
-    if s is not null then
-      scores := scores || jsonb_build_object(feat.feature_type, s);
+    v_s := am_score_feature(v_feat.feature_type, v_c -> 'params');
+    if v_s is not null then
+      v_scores := v_scores || jsonb_build_object(v_feat.feature_type, v_s);
     end if;
   end loop;
 
-  select round(avg(value::int)) into rating from jsonb_each_text(scores);
-  passes := consistent and reporters >= am_setting_num('verify_min_reporters') and rating is not null;
+  select round(avg(e.value::int)) into v_rating from jsonb_each_text(v_scores) e;
+  v_passes := v_consistent
+    and v_reporters >= am_setting_num('verify_min_reporters')
+    and v_rating is not null;
 
-  update am_node set
-    reporter_count = reporters,
+  update am_node n set
+    reporter_count = v_reporters,
     verification = jsonb_build_object(
       'checked_at', now(),
-      'passed', passes,
-      'reporters', reporters,
+      'passed', v_passes,
+      'reporters', v_reporters,
       'required_reporters', am_setting_num('verify_min_reporters'),
-      'issues', issues
+      'issues', v_issues
     ),
     -- only verified data reaches the public rating
-    consensus = case when passes then consensus else am_node.consensus end,
-    feature_scores = case when passes then scores else am_node.feature_scores end,
-    rating = case when passes then rating else am_node.rating end,
-    rating_band = case when passes then am_band_for(rating) else am_node.rating_band end,
-    status = case when passes then 'published' else am_node.status end,
-    verified_at = case when passes then now() else am_node.verified_at end
-  where id = p_node_id;
-
-  published_now := passes and node.status = 'pending';
+    consensus = case when v_passes then v_consensus else n.consensus end,
+    feature_scores = case when v_passes then v_scores else n.feature_scores end,
+    rating = case when v_passes then v_rating else n.rating end,
+    rating_band = case when v_passes then am_band_for(v_rating) else n.rating_band end,
+    status = case when v_passes then 'published' else n.status end,
+    verified_at = case when v_passes then now() else n.verified_at end
+  where n.id = p_node_id;
 
   -- privacy: drop the submit-time location once a report has been used
-  update am_report set processed_at = now(), submitted_from = null
-  where node_id = p_node_id and processed_at is null;
+  update am_report r set processed_at = now(), submitted_from = null
+  where r.node_id = p_node_id and r.processed_at is null;
 
-  return published_now;
+  return v_passes and v_node.status = 'pending';
 end;
 $$;
 
